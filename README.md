@@ -35,7 +35,8 @@ during playback.
 Double-click the knob to return to 50%. **Bypass** (also linked to your DAW's bypass) crossfades
 over 20 ms to a time-aligned dry signal, so A/B switching is click-free. The meters show the rider's gain
 (**RIDE**, from the centre: right lifts, left cuts), gain reduction for **COMP** (all three compressor
-stages), **DE-ESS** and **LIMIT**, plus the current makeup gain.
+stages), **DE-ESS** and **LIMIT**, plus the current makeup gain. The gain reduction bars move with
+the audio; the numbers next to them hold the highest value so far. Click the meters to reset them.
 
 The **MATCH** row also shows how far the plugin has got learning your voice: *waiting for speech*,
 *learning level…* and *matching loudness…* (with a progress line), then a green **calibrated**,

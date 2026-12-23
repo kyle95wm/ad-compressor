@@ -13,11 +13,12 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
 
 private:
     void timerCallback() override;
     void drawMeter (juce::Graphics&, juce::Rectangle<float> area, const juce::String& label,
-                    float grDb, float rangeDb, juce::Colour colour);
+                    float grDb, float maxGrDb, float rangeDb, juce::Colour colour);
     void drawRideMeter (juce::Graphics&, juce::Rectangle<float> area, float rideDb, float rangeDb);
 
     ADCompressorProcessor& audioProcessor;
@@ -37,6 +38,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> rideAttachment;
 
     float ride = 0, compGr = 0, deEssGr = 0, limitGr = 0, makeup = 0;
+    float compGrMax = 0, deEssGrMax = 0, limitGrMax = 0;   // held until the meters are clicked
     juce::Rectangle<float> meterArea, matchArea;
 
     // Calibration status (MATCH row).

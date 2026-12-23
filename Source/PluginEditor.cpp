@@ -75,6 +75,9 @@ void ADCompressorEditor::timerCallback()
     ballistics (compGr, m.compGrDb.load());
     ballistics (deEssGr, m.deEssGrDb.load());
     ballistics (limitGr, m.limitGrDb.load());
+    compGrMax = m.compGrMaxDb.load();
+    deEssGrMax = m.deEssGrMaxDb.load();
+    limitGrMax = m.limitGrMaxDb.load();
     makeup = makeup * 0.8f + m.makeupDb.load() * 0.2f;
 
     const int stage = m.calStage.load();
@@ -86,6 +89,12 @@ void ADCompressorEditor::timerCallback()
     calProgress = m.calProgress.load();
     haveStage = true;
     repaint (meterArea.toNearestInt().expanded (2));
+}
+
+void ADCompressorEditor::mouseDown (const juce::MouseEvent& e)
+{
+    if (meterArea.expanded (8.0f).contains (e.position))
+        audioProcessor.resetMaxReductions();
 }
 
 void ADCompressorEditor::paint (juce::Graphics& g)
@@ -102,9 +111,9 @@ void ADCompressorEditor::paint (juce::Graphics& g)
     auto rows = meterArea;
     const float rowH = rows.getHeight() / 5.0f;
     drawRideMeter (g, rows.removeFromTop (rowH), ride, 6.0f);
-    drawMeter (g, rows.removeFromTop (rowH), "COMP",   compGr,  24.0f, accent);
-    drawMeter (g, rows.removeFromTop (rowH), "DE-ESS", deEssGr, 12.0f, juce::Colour (0xff5ec8f2));
-    drawMeter (g, rows.removeFromTop (rowH), "LIMIT",  limitGr, 12.0f, warn);
+    drawMeter (g, rows.removeFromTop (rowH), "COMP",   compGr,  compGrMax,  24.0f, accent);
+    drawMeter (g, rows.removeFromTop (rowH), "DE-ESS", deEssGr, deEssGrMax, 12.0f, juce::Colour (0xff5ec8f2));
+    drawMeter (g, rows.removeFromTop (rowH), "LIMIT",  limitGr, limitGrMax, 12.0f, warn);
 
     // MATCH row: makeup, calibration status, Relearn (button on the right).
     auto matchRow = rows;
@@ -159,8 +168,9 @@ void ADCompressorEditor::paint (juce::Graphics& g)
     }
 }
 
+// The bar shows the gain reduction right now, the number the most since the last click.
 void ADCompressorEditor::drawMeter (juce::Graphics& g, juce::Rectangle<float> area, const juce::String& label,
-                                    float grDb, float rangeDb, juce::Colour colour)
+                                    float grDb, float maxGrDb, float rangeDb, juce::Colour colour)
 {
     g.setFont (juce::FontOptions (captionSize, juce::Font::bold));
     g.setColour (textDim);
@@ -168,7 +178,7 @@ void ADCompressorEditor::drawMeter (juce::Graphics& g, juce::Rectangle<float> ar
 
     auto valueArea = area.removeFromRight (54.0f);
     g.setColour (textMain);
-    g.drawText (grDb >= 0.05f ? "-" + juce::String (grDb, 1) : juce::String ("0.0"), valueArea,
+    g.drawText (maxGrDb >= 0.05f ? "-" + juce::String (maxGrDb, 1) : juce::String ("0.0"), valueArea,
                 juce::Justification::centredRight);
 
     auto bar = area.reduced (4.0f, area.getHeight() * 0.3f);
