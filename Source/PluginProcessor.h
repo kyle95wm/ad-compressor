@@ -39,6 +39,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     UpdateChecker updateChecker;
     const ad::VoiceChain::Meters& getMeters() const noexcept { return chain.meters; }
+    void resetMaxReductions() noexcept { chain.resetMaxReductions(); }
     // Forget the learned voice level and recalibrate (after swapping in a different take).
     void relearn() noexcept { chain.requestRelearn(); }
 

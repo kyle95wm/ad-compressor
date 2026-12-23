@@ -442,6 +442,8 @@ public:
         std::atomic<float> compGrDb { 0 };   // S1 + S2 + S3
         std::atomic<float> deEssGrDb { 0 };
         std::atomic<float> limitGrDb { 0 };
+        // Highest since resetMaxReductions(), for the numbers next to the bars.
+        std::atomic<float> compGrMaxDb { 0 }, deEssGrMaxDb { 0 }, limitGrMaxDb { 0 };
         std::atomic<float> makeupDb { 0 };   // compression makeup (predicted + trim)
         std::atomic<float> inLoudDb { -100 };
         std::atomic<float> outLoudDb { -100 };
@@ -559,6 +561,13 @@ public:
     {
         return { publishedInputLufs.load(), publishedTrimDb.load(), publishedRideLufs.load(), publishedValid.load(),
                  publishedMatched.load() };
+    }
+
+    // Safe from any thread, and works while the host is stopped.
+    void resetMaxReductions() noexcept
+    {
+        for (auto* m : { &meters.compGrMaxDb, &meters.deEssGrMaxDb, &meters.limitGrMaxDb })
+            m->store (0.0f);
     }
 
     // ceilingDb: limiter ceiling in dBFS (the plugin offers -1 or -6); changes glide over 50 ms.
@@ -817,6 +826,13 @@ public:
         meters.compGrDb.store (maxComp);
         meters.deEssGrDb.store (maxDs);
         meters.limitGrDb.store (maxLim);
+        if (mix.getCurrentValue() > 0.0f)   // bypassed: none of it is in the output
+        {
+            auto raise = [] (std::atomic<float>& a, float v) { if (v > a.load()) a.store (v); };
+            raise (meters.compGrMaxDb, maxComp);
+            raise (meters.deEssGrMaxDb, maxDs);
+            raise (meters.limitGrMaxDb, maxLim);
+        }
         meters.makeupDb.store (predictedMakeupDb + trimDb);
         meters.inLoudDb.store (trimIn.valid() ? trimIn.getLufs() : -100.0f);
         meters.outLoudDb.store (trimOut.valid() ? trimOut.getLufs() + trimDb : -100.0f);

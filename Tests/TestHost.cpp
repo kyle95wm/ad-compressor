@@ -446,6 +446,26 @@ int main (int argc, char* argv[])
                 check (outL.spread < inL.spread * 0.85, "dynamic spread reduced at full amount");
         }
 
+        // The gain reduction numbers hold their highest value until reset.
+        {
+            ad::VoiceChain chain;
+            chain.prepare (cfg.sr, cfg.block, cfg.nCh);
+            auto audio = input;
+            float highest = 0.0f;
+            bool held = true;
+            for (int s = 0; s + cfg.block <= audio.getNumSamples(); s += cfg.block)
+            {
+                juce::AudioBuffer<float> b (audio.getArrayOfWritePointers(), cfg.nCh, s, cfg.block);
+                chain.process (b, 1.0f, false);
+                highest = std::max (highest, chain.meters.compGrDb.load());
+                held = held && chain.meters.compGrMaxDb.load() >= highest;
+            }
+            check (highest > 1.0f && held, "COMP number holds the most gain reduction ("
+                                           + juce::String (highest, 1) + " dB)");
+            chain.resetMaxReductions();
+            check (chain.meters.compGrMaxDb.load() <= 0.0f, "resetting the meters clears the held number");
+        }
+
         // Bypass must be a pure latency-compensated passthrough.
         {
             auto inst = load (cfg.sr, cfg.block, cfg.nCh);
@@ -462,6 +482,8 @@ int main (int argc, char* argv[])
                         maxErr = std::max (maxErr, std::abs (out.getSample (ch, i) - input.getSample (ch, i - lat)));
                 check (maxErr < 1.0e-6f, "bypass is latency-aligned passthrough (max err "
                                          + juce::String (maxErr, 9) + ")");
+                if (auto* p = dynamic_cast<ADCompressorProcessor*> (inst.get()))
+                    check (p->getMeters().compGrMaxDb.load() <= 0.0f, "no gain reduction is held while bypassed");
             }
         }
 
